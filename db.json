@@ -71,8 +71,9 @@
       "basicSalary": 100000,
       "allowances": 10000,
       "deductions": 10000,
+      "employmentStatus": "ACTIVE",
       "email": "nyinyiminthant@gmail.com",
-      "password": "123",
+      "password": "password123",
       "role": "EMPLOYEE",
       "id": "Cj5HOXeF-ww"
     },
@@ -244,7 +245,24 @@
       "role": "EMPLOYEE",
       "firstName": "John",
       "lastName": "Doe"
+    },
+    {
+      "id": "Cj5HOXeF-ww",
+      "email": "nyinyiminthant@gmail.com",
+      "password": "password123",
+      "role": "EMPLOYEE",
+      "firstName": "Nyi Nyi",
+      "lastName": "Min Thant"
+    },
+    {
+      "id": "Pc0UJ_GuaCw",
+      "email": "sithuaung@gmail.com",
+      "password": "122",
+      "role": "EMPLOYEE",
+      "firstName": "Si Thu ",
+      "lastName": "Aung"
     }
-  ],
+  ]
+,
   "$schema": "./node_modules/json-server/schema.json"
 }

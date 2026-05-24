@@ -18,6 +18,14 @@ const ApplyLeaveModal = ({onClose,open,onSuccess}) => {
         const formData = new FormData(e.target);
         const data = Object.fromEntries(formData.entries());
 
+        const start = new Date(data.startDate);
+        const end = new Date(data.endDate);
+
+        if (end < start) {
+            toast.error("End date cannot be before start date");
+            return;
+        }
+
         try {
             await applyLeave({ ...data, employeeId: user.id, status: "PENDING", createdAt: new Date().toISOString() }).unwrap();
             toast.success("Leave application submitted");

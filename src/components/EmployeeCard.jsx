@@ -1,19 +1,25 @@
 import { PencilIcon, Trash2Icon } from 'lucide-react'
 import React from 'react'
-import { useDeleteEmployeeMutation } from '../store/api/apiSlice';
+import { useDeleteEmployeeMutation, useDeleteUserMutation } from '../store/api/apiSlice';
 import toast from 'react-hot-toast';
 
 const EmployeeCard = ({employee,onEdit,onDelete}) => {
 
     const [deleteEmployee, { isLoading: isDeleting }] = useDeleteEmployeeMutation();
+    const [deleteUser] = useDeleteUserMutation();
 
     const handleDelete = async ()=>{
         if(!confirm("Are you sure want to delete this employee?")) 
             return;
         
         try {
+            // Delete employee profile
             await deleteEmployee(employee.id).unwrap();
-            toast.success("Employee deleted successfully");
+            
+            // Delete user account (using the same ID)
+            await deleteUser(employee.id).unwrap();
+
+            toast.success("Employee and user account deleted successfully");
             if (onDelete) onDelete();
         } catch (err) {
             toast.error(err.data?.message || "Failed to delete employee");

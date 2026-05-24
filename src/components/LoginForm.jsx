@@ -19,6 +19,17 @@ const LoginForm = ({role,title,subtitle}) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!email.includes('@')) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+
+    if (password.length < 3) {
+      toast.error("Password must be at least 3 characters long");
+      return;
+    }
+
     try {
       const userData = await login({ email, password }).unwrap();
       

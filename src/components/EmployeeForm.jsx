@@ -2,38 +2,89 @@ import { useState } from 'react';
 import {useNavigate} from 'react-router-dom'
 import { DEPARTMENTS } from '../assets/assets';
 import { Loader2Icon } from 'lucide-react';
-import { useAddEmployeeMutation, useUpdateEmployeeMutation } from '../store/api/apiSlice';
+import { useAddEmployeeMutation, useUpdateEmployeeMutation, useCreateUserMutation, useUpdateUserMutation } from '../store/api/apiSlice';
 import toast from 'react-hot-toast';
 
 const EmployeeForm = ({initialData,onSuccess,onCancel}) => {
     const navigate = useNavigate()
     const [addEmployee, { isLoading: isAdding }] = useAddEmployeeMutation();
     const [updateEmployee, { isLoading: isUpdating }] = useUpdateEmployeeMutation();
+    const [createUser, { isLoading: isCreatingUser }] = useCreateUserMutation();
+    const [updateUser] = useUpdateUserMutation();
 
     const isEditMode = !!initialData;
-    const loading = isAdding || isUpdating;
+    const loading = isAdding || isUpdating || isCreatingUser;
 
     const handleSubmit = async (e)=>{
         e.preventDefault();
         const formData = new FormData(e.target);
         const data = Object.fromEntries(formData.entries());
         
+        // Basic Validation
+        if (!data.email.includes('@')) {
+            toast.error("Invalid work email");
+            return;
+        }
+
+        if (!isEditMode && data.password.length < 6) {
+            toast.error("Temporary password must be at least 6 characters");
+            return;
+        }
+
+        if (!data.department) {
+            toast.error("Please select a department");
+            return;
+        }
+
         // Format numeric fields
         data.basicSalary = parseFloat(data.basicSalary);
         data.allowances = parseFloat(data.allowances);
         data.deductions = parseFloat(data.deductions);
 
+        if (isNaN(data.basicSalary) || data.basicSalary < 0) {
+            toast.error("Invalid basic salary");
+            return;
+        }
+
         try {
             if (isEditMode) {
+                // Update Employee
                 await updateEmployee({ id: initialData.id, ...data }).unwrap();
+                
+                // Update User (id is same)
+                try {
+                    await updateUser({
+                        id: initialData.id,
+                        email: data.email,
+                        role: data.role,
+                        firstName: data.firstName,
+                        lastName: data.lastName,
+                        ...(data.password ? { password: data.password } : {})
+                    }).unwrap();
+                } catch (userErr) {
+                    console.error("User update failed, but employee profile updated", userErr);
+                }
+                
                 toast.success("Employee updated successfully");
             } else {
-                await addEmployee(data).unwrap();
-                toast.success("Employee created successfully");
+                // Create Employee profile
+                const newEmp = await addEmployee(data).unwrap();
+                
+                // Create User account for login (Use same ID for consistency)
+                await createUser({
+                    id: newEmp.id, 
+                    email: data.email,
+                    password: data.password,
+                    role: data.role,
+                    firstName: data.firstName,
+                    lastName: data.lastName
+                }).unwrap();
+
+                toast.success("Account and profile created successfully!");
             }
             if (onSuccess) onSuccess();
         } catch (err) {
-            toast.error(err.data?.message || `Failed to ${isEditMode ? 'update' : 'create'} employee`);
+            toast.error(err.data?.message || `Failed to ${isEditMode ? 'update' : 'create'} employee. Ensure JSON Server is running.`);
         }
     }
 

@@ -28,6 +28,16 @@ const GeneratePayslipForm = ({employees,onSuccess}) => {
         data.netSalary = data.basicSalary + data.allowances - data.deductions;
         data.createdAt = new Date().toISOString();
 
+        if (data.basicSalary <= 0) {
+            toast.error("Basic salary must be greater than 0");
+            return;
+        }
+
+        if (data.netSalary < 0) {
+            toast.error("Net salary cannot be negative. Check deductions.");
+            return;
+        }
+
         try {
             await generatePayslip(data).unwrap();
             toast.success("Payslip generated successfully");

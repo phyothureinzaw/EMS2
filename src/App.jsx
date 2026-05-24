@@ -1,7 +1,7 @@
 import {Toaster} from 'react-hot-toast'
 import {Routes, Route, Navigate, Outlet} from 'react-router-dom'
 import { useSelector } from 'react-redux'
-import { selectIsAuthenticated } from './store/slices/authSlice'
+import { selectCurrentUser, selectIsAuthenticated } from './store/slices/authSlice'
 import LoginLanding from './pages/LoginLanding'
 import Layout from './pages/Layout'
 import Dashboard from './pages/Dashboard'
@@ -13,9 +13,22 @@ import Setting from './pages/Setting'
 import PrintPayslip from './pages/PrintPayslip'
 import LoginForm from './components/LoginForm'
 
-const ProtectedRoute = () => {
+const ProtectedRoute = ({ allowedRoles }) => {
   const isAuthenticated = useSelector(selectIsAuthenticated);
-  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
+  const user = useSelector(selectCurrentUser);
+
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  
+  if (allowedRoles && !allowedRoles.includes(user?.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <Outlet />;
+}
+
+const PublicRoute = () => {
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  return isAuthenticated ? <Navigate to="/dashboard" replace /> : <Outlet />;
 }
 
 const App = () => {
@@ -23,15 +36,21 @@ const App = () => {
     <>
       <Toaster />
       <Routes>
-        <Route path='/login' element={<LoginLanding/>} />
-
-        <Route path='/login/admin' element={<LoginForm role="admin" title="Admin Portal" subtitle="Sign in to manage the organization"/>} />
-        <Route path='/login/employee' element={<LoginForm role="employee" title="Employee Portal" subtitle="Sign in to access your account"/>} />
+        <Route element={<PublicRoute />}>
+          <Route path='/login' element={<LoginLanding/>} />
+          <Route path='/login/admin' element={<LoginForm role="admin" title="Admin Portal" subtitle="Sign in to manage the organization"/>} />
+          <Route path='/login/employee' element={<LoginForm role="employee" title="Employee Portal" subtitle="Sign in to access your account"/>} />
+        </Route>
 
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout/>}>
             <Route path='/dashboard' element = {<Dashboard/>} />
-            <Route path='/employees' element = {<Employees/>} />
+            
+            {/* Admin Only Routes */}
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+              <Route path='/employees' element = {<Employees/>} />
+            </Route>
+
             <Route path='/attendance' element = {<Attendance/>} />
             <Route path='/leave' element = {<Leave/>} />
             <Route path='/payslips' element = {<Payslips/>} />

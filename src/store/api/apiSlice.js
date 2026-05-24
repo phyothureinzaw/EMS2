@@ -16,6 +16,26 @@ export const apiSlice = createApi({
         throw new Error('Invalid credentials');
       },
     }),
+    createUser: builder.mutation({
+      query: (body) => ({
+        url: '/users',
+        method: 'POST',
+        body,
+      }),
+    }),
+    updateUser: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/users/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+    }),
+    deleteUser: builder.mutation({
+      query: (id) => ({
+        url: `/users/${id}`,
+        method: 'DELETE',
+      }),
+    }),
 
     // Dashboard endpoints
     getAdminDashboard: builder.query({
@@ -156,6 +176,9 @@ export const apiSlice = createApi({
 
 export const {
   useLoginMutation,
+  useCreateUserMutation,
+  useUpdateUserMutation,
+  useDeleteUserMutation,
   useGetAdminDashboardQuery,
   useGetEmployeeDashboardQuery,
   useGetEmployeesQuery,

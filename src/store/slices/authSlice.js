@@ -1,8 +1,8 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
-  user: JSON.parse(localStorage.getItem('user')) || null,
-  isAuthenticated: !!localStorage.getItem('user'),
+  user: JSON.parse(sessionStorage.getItem('user')) || null,
+  isAuthenticated: !!sessionStorage.getItem('user'),
 };
 
 const authSlice = createSlice({
@@ -12,12 +12,12 @@ const authSlice = createSlice({
     setCredentials: (state, action) => {
       state.user = action.payload;
       state.isAuthenticated = true;
-      localStorage.setItem('user', JSON.stringify(action.payload));
+      sessionStorage.setItem('user', JSON.stringify(action.payload));
     },
     logout: (state) => {
       state.user = null;
       state.isAuthenticated = false;
-      localStorage.removeItem('user');
+      sessionStorage.removeItem('user');
     },
   },
 });
