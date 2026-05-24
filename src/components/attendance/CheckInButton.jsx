@@ -1,16 +1,30 @@
 import { Loader2Icon, LogInIcon, LogOutIcon } from "lucide-react";
-import { useState } from "react"
+import { useCheckInMutation, useCheckOutMutation } from "../../store/api/apiSlice";
+import toast from "react-hot-toast";
+import { useSelector } from "react-redux";
+import { selectCurrentUser } from "../../store/slices/authSlice";
 
 const CheckInButton = ({todayRecord,onAction}) => {
 
-    const [loading,setLoading] = useState(false);
+    const user = useSelector(selectCurrentUser);
+    const [checkIn, { isLoading: isCheckingIn }] = useCheckInMutation();
+    const [checkOut, { isLoading: isCheckingOut }] = useCheckOutMutation();
+    
+    const loading = isCheckingIn || isCheckingOut;
 
-    const handleAttendance =async ()=>{
-        setLoading(true)
-        setTimeout(()=>{
-            setLoading(false)
-            onAction()
-        },1000)
+    const handleAttendance = async ()=>{
+        try {
+            if (isCheckedIn) {
+                await checkOut({ id: todayRecord.id, employeeId: user.id }).unwrap();
+                toast.success("Clocked out successfully");
+            } else {
+                await checkIn({ employeeId: user.id }).unwrap();
+                toast.success("Clocked in successfully");
+            }
+            if (onAction) onAction();
+        } catch (err) {
+            toast.error(err.data?.message || "Attendance action failed");
+        }
     }
 
     if(todayRecord?.checkOut){
@@ -22,11 +36,11 @@ const CheckInButton = ({todayRecord,onAction}) => {
         )
     }
 
-    const isCheckedIn = !!todayRecord?.isCheckedIn;
+    const isCheckedIn = todayRecord && !todayRecord.checkOut;
 
   return (
-    <div className="absolute bottom-4 right-4 flex flex-col z-1">
-            <button onClick={handleAttendance} disabled={loading} className={`w-full max-w-xs flex justify-between items-center gap-8 p-4 rounded-xl bg-linear-to-br text-white ${isCheckedIn ? "from-slate-700 to-slate-900" : "from-indigo-600 to-indigo-700"}`}>
+    <div className="flex flex-col z-1">
+            <button onClick={handleAttendance} disabled={loading} className={`w-full max-w-xs flex justify-between items-center gap-8 p-4 rounded-xl bg-linear-to-br text-white ${isCheckedIn ? "from-slate-700 to-slate-900 shadow-slate-200" : "from-indigo-600 to-indigo-700 shadow-indigo-200 shadow-xl"}`}>
                 {loading ? <Loader2Icon className="size-7 animate-spin" /> : isCheckedIn ? <LogOutIcon className="size-7" /> : <LogInIcon className="size-7"/>}
 
                 <div className="relative flex flex-col items-center text-center">

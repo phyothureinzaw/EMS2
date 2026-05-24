@@ -1,28 +1,22 @@
-import { useCallback, useEffect, useState } from "react"
-import { dummyAttendanceData } from "../assets/assets";
 import Loading from "../components/Loading";
 import CheckInButton from "../components/attendance/CheckInButton";
 import AttendanceStats from "../components/attendance/AttendanceStats";
 import AttendanceHistory from "../components/attendance/AttendanceHistory";
+import { useGetAttendanceQuery } from "../store/api/apiSlice";
+import { useSelector } from "react-redux";
+import { selectCurrentUser } from "../store/slices/authSlice";
+
 const Attendance = () => {
 
-  const [history,setHistory] = useState([]);
-  const [loading,setLoading] =  useState(true);
-  const [isDeleted,setIsDeleted] =useState(false);
+  const user = useSelector(selectCurrentUser);
+  const isAdmin = user?.role === "ADMIN";
 
-  const fetchData = useCallback(async ()=>{
-    
-    setHistory(dummyAttendanceData);
-    setTimeout(()=>{
-      setLoading(false);
-    },1000)
-  })
+  const { data: allHistory = [], isLoading, refetch } = useGetAttendanceQuery();
+  const isDeleted = false; 
 
-  useEffect(()=>{
-    fetchData();
-  },[fetchData])
+  if(isLoading) return <Loading />
 
-  if(loading) return <Loading />
+  const history = isAdmin ? allHistory : allHistory.filter(a => a.employeeId === user.id);
 
   const today = new Date()
   today.setHours(0,0,0,0)
@@ -42,7 +36,7 @@ const Attendance = () => {
           </div>
         ):(
           <div className="mb-8">
-            <CheckInButton todayRecord={todayRecord} onAction={fetchData} />
+            <CheckInButton todayRecord={todayRecord} onAction={refetch} />
           </div>
         )
       }

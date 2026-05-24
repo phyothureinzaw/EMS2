@@ -1,30 +1,26 @@
-import { useCallback, useEffect, useState } from "react"
-import {dummyLeaveData} from '../assets/assets'
+import { useState } from "react"
 import Loading from "../components/Loading";
 import { PalmtreeIcon, PlusIcon, ThermometerIcon, UmbrellaIcon } from "lucide-react";
 import LeaveHistory from "../components/leave/LeaveHistory";
 import ApplyLeaveModal from "../components/leave/ApplyLeaveModal";
+import { useGetLeavesQuery } from "../store/api/apiSlice";
+import { useSelector } from "react-redux";
+import { selectCurrentUser } from "../store/slices/authSlice";
+
 const Leave = () => {
-  const [leaves,setLeaves] = useState([]);
-  const [loading,setLoading] = useState(true);
+  const user = useSelector(selectCurrentUser);
+  const isAdmin = user?.role === "ADMIN";
+
+  const { data: allLeaves = [], isLoading, refetch } = useGetLeavesQuery();
   const [showModal,setShowModal] = useState(false);
-  const [isDeleted,setIsDeleted] = useState(false);
-  const isAdmin = false;
+  const [isDeleted,setIsDeleted] =useState(false);
 
-  const fetchLeaves = useCallback(()=>{
-    setLeaves(dummyLeaveData);
-    setTimeout(()=>{
-      setLoading(false);
-    },1000)
-  })
+  if(isLoading) return <Loading />
 
-  useEffect(()=>{
-    fetchLeaves();
-  },[fetchLeaves])
-
-  if(loading) return <Loading />
+  const leaves = isAdmin ? allLeaves : allLeaves.filter(l => l.employeeId === user.id);
 
   const approvedLeaves = leaves.filter((l)=>l.status === "APPROVED");
+
   const sickCount =approvedLeaves.filter((l)=>l.type === "SICK").length;
   const casualCount = approvedLeaves.filter((l)=>l.type === "CASUAL").length;
   const annualCount = approvedLeaves.filter((l)=>l.type === "ANNUAL").length;
@@ -65,8 +61,8 @@ const Leave = () => {
           ))}
         </div>
       )}
-      <LeaveHistory leaves={leaves} isAdmin={isAdmin} onUpdate={fetchLeaves} />
-      <ApplyLeaveModal open={showModal} onClose={()=>setShowModal(false)} onSuccess={fetchLeaves}/>
+      <LeaveHistory leaves={leaves} isAdmin={isAdmin} onUpdate={refetch} />
+      <ApplyLeaveModal open={showModal} onClose={()=>setShowModal(false)} onSuccess={refetch}/>
     </div>
   )
 }

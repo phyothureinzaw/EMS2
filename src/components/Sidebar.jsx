@@ -1,15 +1,21 @@
-import { Link, useLocation } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useEffect, useState } from "react"
-import { dummyProfileData } from "../assets/assets"
 import { CalendarIcon, ChevronRightIcon, DollarSignIcon, FileTextIcon, LayoutGridIcon, LogOut, MenuIcon, SettingsIcon, UserIcon, XIcon } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { logout, selectCurrentUser } from "../store/slices/authSlice";
+import toast from "react-hot-toast";
+
 const Sidebar = () => {
 
     const {pathname} = useLocation();
+    const navigate = useNavigate();
+    const dispatch = useDispatch();
+    const user = useSelector(selectCurrentUser);
 
-    const [userName,setUserName] = useState("");
     const [mobileOpen,setMobileOpen] = useState(false);
 
-    const role = "" || "EMPLOYEE";
+    const role = user?.role || "EMPLOYEE";
+    const userName = user ? `${user.firstName} ${user.lastName}` : "";
 
     const navItems = [
         {name: "Dashboard", href: "/dashboard", icon: LayoutGridIcon},
@@ -22,7 +28,9 @@ const Sidebar = () => {
     ]
 
     const handleLogout =()=>{
-        window.location.href = "/login";
+        dispatch(logout());
+        toast.success("Logged out successfully");
+        navigate("/login");
     }
     const sidebarContent = (
         <>
@@ -93,10 +101,6 @@ const Sidebar = () => {
             </div>
         </>
     )
-    useEffect(()=>{
-        setUserName(dummyProfileData.firstName + " " + dummyProfileData.lastName);
-    },[])
-
     useEffect(()=>{
         setMobileOpen(false);
     },[pathname])

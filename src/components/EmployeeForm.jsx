@@ -2,12 +2,39 @@ import { useState } from 'react';
 import {useNavigate} from 'react-router-dom'
 import { DEPARTMENTS } from '../assets/assets';
 import { Loader2Icon } from 'lucide-react';
+import { useAddEmployeeMutation, useUpdateEmployeeMutation } from '../store/api/apiSlice';
+import toast from 'react-hot-toast';
+
 const EmployeeForm = ({initialData,onSuccess,onCancel}) => {
     const navigate = useNavigate()
-    const [loading,setLoading] = useState(false);
+    const [addEmployee, { isLoading: isAdding }] = useAddEmployeeMutation();
+    const [updateEmployee, { isLoading: isUpdating }] = useUpdateEmployeeMutation();
+
     const isEditMode = !!initialData;
+    const loading = isAdding || isUpdating;
+
     const handleSubmit = async (e)=>{
         e.preventDefault();
+        const formData = new FormData(e.target);
+        const data = Object.fromEntries(formData.entries());
+        
+        // Format numeric fields
+        data.basicSalary = parseFloat(data.basicSalary);
+        data.allowances = parseFloat(data.allowances);
+        data.deductions = parseFloat(data.deductions);
+
+        try {
+            if (isEditMode) {
+                await updateEmployee({ id: initialData.id, ...data }).unwrap();
+                toast.success("Employee updated successfully");
+            } else {
+                await addEmployee(data).unwrap();
+                toast.success("Employee created successfully");
+            }
+            if (onSuccess) onSuccess();
+        } catch (err) {
+            toast.error(err.data?.message || `Failed to ${isEditMode ? 'update' : 'create'} employee`);
+        }
     }
 
   return (
@@ -112,7 +139,7 @@ const EmployeeForm = ({initialData,onSuccess,onCancel}) => {
                         isEditMode && (
                             <div>
                                 <label className='block mb-2'>Change Password</label>
-                                <input type="password" name='password' required placeholder='Leave blank to keep current'/>
+                                <input type="password" name='password' placeholder='Leave blank to keep current'/>
                             </div>
                         )
                     }

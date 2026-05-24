@@ -1,31 +1,24 @@
-import { useState,useCallback, useEffect } from "react";
-import { dummyEmployeeData,DEPARTMENTS } from "../assets/assets";
+import { useState } from "react";
+import { DEPARTMENTS } from "../assets/assets";
 import { PlusIcon, Search, X } from "lucide-react";
 import EmployeeCard from "../components/EmployeeCard";
 import EmployeeForm from "../components/EmployeeForm";
+import { useGetEmployeesQuery } from "../store/api/apiSlice";
 
 const Employees = () => {
 
-  const [employees,setEmployees] = useState([]);
-  const [loading,setLoading] = useState(true);
+  const { data: employees = [], isLoading, refetch } = useGetEmployeesQuery();
   const [search,setSearch] = useState("");
   const [selectedDept,setSelectedDept] = useState("");
   const [editEmployee,setEditEmployee] = useState(null);
   const [showCreateModal,setShowCreateModal] = useState(false);
   
-  const fetchEmployees = useCallback(async()=>{
-      setLoading(true);
-      setEmployees(dummyEmployeeData.filter((emp)=>(selectedDept?emp.department === selectedDept:emp)));
-      setTimeout(()=>{
-        setLoading(false);
-      },1000)
-  },[selectedDept])
+  const filteredByDept = selectedDept 
+    ? employees.filter((emp) => emp.department === selectedDept) 
+    : employees;
 
-  useEffect(()=>{
-    fetchEmployees();
-  },[fetchEmployees])
-
-  const filtered = employees.filter((emp)=>`${emp.firstName} ${emp.lastName} ${emp.position}`.toLowerCase().includes(search.toLowerCase()))
+  const filtered = filteredByDept.filter((emp)=>`${emp.firstName} ${emp.lastName} ${emp.position}`.toLowerCase().includes(search.toLowerCase()))
+  
   return (
     <div className="animate-fade-in">
       {/* Header Section */}
@@ -54,7 +47,7 @@ const Employees = () => {
       </div>
 
       {/* Employee Section */}
-      {loading ? (
+      {isLoading ? (
         <div className="flex justify-center p-12">
           <div className="animate-spin h-8 w-8 border-2 border-indigo-600 border-t-transparent rounded-full"/>
         </div>
@@ -62,7 +55,7 @@ const Employees = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
           {filtered.length === 0 ? (
             <p className="col-span-full text-center py-16 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">No Employee Found</p>
-          ):(filtered.map((emp)=><EmployeeCard key={emp.id} employee={emp} onDelete={fetchEmployees} onEdit={(e)=>setEditEmployee(e)}/>))}
+          ):(filtered.map((emp)=><EmployeeCard key={emp.id} employee={emp} onDelete={refetch} onEdit={(e)=>setEditEmployee(e)}/>))}
         </div>
       )}
 
@@ -84,7 +77,7 @@ const Employees = () => {
               <div className="p-6">
                <EmployeeForm onSuccess={()=>{
                 setShowCreateModal(false);
-                fetchEmployees();
+                refetch();
                }} onCancel={()=>setShowCreateModal(false)} />
               </div>
           </div>
@@ -107,7 +100,7 @@ const Employees = () => {
             <div className="p-6">
                <EmployeeForm initialData={editEmployee} onSuccess={()=>{
                 setEditEmployee(null);
-                fetchEmployees();
+                refetch();
                }} onCancel={()=>setEditEmployee(null)} />
               </div>
           </div>

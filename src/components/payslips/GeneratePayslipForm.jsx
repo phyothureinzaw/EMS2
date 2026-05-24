@@ -1,10 +1,12 @@
 import { Loader2, Plus, X } from "lucide-react";
 import { useState } from "react"
+import { useGeneratePayslipMutation } from "../../store/api/apiSlice";
+import toast from "react-hot-toast";
 
 const GeneratePayslipForm = ({employees,onSuccess}) => {
 
     const [isOpen,setIsOpen] = useState(false);
-    const [loading,setLoading] = useState(false);
+    const [generatePayslip, { isLoading: loading }] = useGeneratePayslipMutation();
 
     if(!isOpen) return (
         <button onClick={()=>setIsOpen(true)} className="btn-primary flex items-center gap-2">
@@ -14,6 +16,26 @@ const GeneratePayslipForm = ({employees,onSuccess}) => {
 
     const handleSubmit = async (e)=>{
         e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        const data = Object.fromEntries(formData.entries());
+
+        // Basic validation and formatting
+        data.month = parseInt(data.month);
+        data.year = parseInt(data.year);
+        data.basicSalary = parseFloat(data.basicSalary);
+        data.allowances = parseFloat(data.allowances);
+        data.deductions = parseFloat(data.deductions);
+        data.netSalary = data.basicSalary + data.allowances - data.deductions;
+        data.createdAt = new Date().toISOString();
+
+        try {
+            await generatePayslip(data).unwrap();
+            toast.success("Payslip generated successfully");
+            setIsOpen(false);
+            if (onSuccess) onSuccess();
+        } catch (err) {
+            toast.error(err.data?.message || "Failed to generate payslip");
+        }
     }
 
   return (
@@ -26,7 +48,7 @@ const GeneratePayslipForm = ({employees,onSuccess}) => {
                 </button>
             </div>
             
-            <form onClick={handleSubmit}>
+            <form onSubmit={handleSubmit}>
                 {/* Select Employee */}
                 <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">Employee</label>

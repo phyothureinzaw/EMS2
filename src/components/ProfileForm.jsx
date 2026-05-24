@@ -1,17 +1,27 @@
-import { Loader, Loader2, Save, User } from "lucide-react";
+import { Loader2, Save, User } from "lucide-react";
 import { useState } from "react"
+import { useUpdateProfileMutation } from "../store/api/apiSlice";
+import toast from "react-hot-toast";
 
 const ProfileForm = ({initialData,onSuccess}) => {
 
-    const [loading,setLoading] = useState(false);
+    const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
+    const [bio, setBio] = useState(initialData.bio || "");
     const [error,setError] = useState("");
-    const [message,setMessage] = useState("");
 
     const handleSubmit = async (e)=>{
         e.preventDefault();
+        try {
+            await updateProfile({ bio }).unwrap();
+            toast.success("Profile updated successfully");
+            if (onSuccess) onSuccess();
+        } catch (err) {
+            setError(err.data?.message || "Failed to update profile");
+            toast.error("Failed to update profile");
+        }
     }
   return (
-    <form onClick={handleSubmit} className="card p-5 sm:p-6 mb-6">
+    <form onSubmit={handleSubmit} className="card p-5 sm:p-6 mb-6">
         <h2 className="text-base font-medium text-slate-900 mb-6 pb-4 border-b border-slate-100 flex items-center gap-2">
             <User className="w-5 h-5 text-slate-400" />Public Profile
         </h2>
@@ -20,13 +30,6 @@ const ProfileForm = ({initialData,onSuccess}) => {
             <div className="bg-rose-50 text-rose-700 p-4 rounded-xl text-sm border border-rose-200 mb-6 flex items-start gap-3">
                 <div className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0"/>
                 {error}
-            </div>
-        )}
-
-        {message && (
-            <div className="bg-emerald-50 text-emerald-700 p-4 rounded-xl text-sm border border-emerald-200 mb-6 flex items-start gap-3">
-                <div className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0"/>
-                    {message}
             </div>
         )}
 
@@ -54,7 +57,14 @@ const ProfileForm = ({initialData,onSuccess}) => {
 
             <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">Bio</label>
-                <textarea disabled={initialData.isDeleted} name="bio" defaultValue={initialData.bio || ""} placeholder="Write a brief bio..." className={`resize-none ${initialData.isDeleted ? "bg-slate-50 text-slate-400 cursor-not-allowed" : ""}`}/>
+                <textarea 
+                    disabled={initialData.isDeleted} 
+                    name="bio" 
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="Write a brief bio..." 
+                    className={`resize-none ${initialData.isDeleted ? "bg-slate-50 text-slate-400 cursor-not-allowed" : ""}`}
+                />
                 <p className="text-xs text-slate-400 mt-1.5">This will be displayed on your profile.</p>
             </div>
 
@@ -68,8 +78,8 @@ const ProfileForm = ({initialData,onSuccess}) => {
                     </div>
                 ) : (
                     <div className="flex justify-end pt-2">
-                        <button type="submit" disabled={loading} className="btn-primary flex items-center gap-2 justify-center w-full sm:w-auto">
-                            {loading ? <Loader2 className="w-4 h-4 animate-spin"/> : <Save className="w-4 h-4"/>}
+                        <button type="submit" disabled={isUpdating} className="btn-primary flex items-center gap-2 justify-center w-full sm:w-auto">
+                            {isUpdating ? <Loader2 className="w-4 h-4 animate-spin"/> : <Save className="w-4 h-4"/>}
                             Save Changes
                         </button>
                     </div>

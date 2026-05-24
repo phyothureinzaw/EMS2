@@ -1,27 +1,16 @@
-import { useCallback, useEffect, useState } from "react"
-import {dummyProfileData} from '../assets/assets'
+import { useState } from "react"
 import Loading from "../components/Loading";
 import { Lock } from "lucide-react";
 import ProfileForm from "../components/ProfileForm";
 import ChangePasswordModal from "../components/ChangePasswordModal";
+import { useGetProfileQuery } from "../store/api/apiSlice";
+
 const Setting = () => {
 
-  const [profile,setProfile] =useState(null);
-  const [loading,setLoading] =useState(true);
+  const { data: profile, isLoading, refetch } = useGetProfileQuery();
   const [showPasswordModal,setShowPasswordModal] = useState(false);
 
-  const fetchProfile = useCallback(async ()=>{
-    setProfile(dummyProfileData)
-    setTimeout(()=>{
-      setLoading(false);
-    },1000)
-  })
-
-  useEffect(()=>{
-    fetchProfile();
-  },[])
-
-  if(loading) return <Loading />
+  if(isLoading) return <Loading />
 
   return (
     <div className="animate-fade-in">
@@ -30,7 +19,7 @@ const Setting = () => {
         <p className="page-subtitle">Manage your account and preferences</p>
       </div>
 
-      {profile && <ProfileForm initialData={profile} onSuccess={fetchProfile} />}
+      {profile && <ProfileForm initialData={profile} onSuccess={refetch} />}
 
       {/* Change Password Trigger */}
       <div className="card max-w-md p-6 flex items-center justify-between">
